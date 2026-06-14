@@ -27,6 +27,9 @@ export async function POST(req: Request) {
 
       const userId = session?.metadata?.userId;
       if (!userId) {
+        console.error("Stripe webhook: Missing userId in metadata", {
+          sessionId: session.id,
+        });
         return new Response("Webhook Error: Missing userId in metadata", {
           status: 400,
         });
@@ -37,9 +40,7 @@ export async function POST(req: Request) {
       );
 
       await prisma.user.update({
-        where: {
-          id: userId,
-        },
+        where: { id: userId },
         data: {
           stripeSubscriptionId: subscription.id,
           stripeCustomerId: subscription.customer as string,
@@ -57,6 +58,9 @@ export async function POST(req: Request) {
       if (invoice.billing_reason !== "subscription_create") {
         const subscriptionId = invoice.subscription as string;
         if (!subscriptionId) {
+          console.error("Stripe webhook: Missing subscription ID", {
+            invoiceId: invoice.id,
+          });
           return new Response("Webhook Error: Missing subscription ID", {
             status: 400,
           });
@@ -66,24 +70,8 @@ export async function POST(req: Request) {
           subscriptionId,
         );
 
-        const user = await prisma.user.findUnique({
-          where: {
-            stripeSubscriptionId: subscription.id,
-          },
-          select: { id: true },
-        });
-
-        if (!user) {
-          return new Response(
-            `Webhook Error: No user found for subscription ${subscription.id}`,
-            { status: 404 },
-          );
-        }
-
         await prisma.user.update({
-          where: {
-            stripeSubscriptionId: subscription.id,
-          },
+          where: { stripeSubscriptionId: subscription.id },
           data: {
             stripePriceId: subscription.items.data[0].price.id,
             stripeCurrentPeriodEnd: new Date(

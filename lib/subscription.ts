@@ -1,17 +1,17 @@
 import { pricingData } from "@/config/subscriptions";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
-import { UserSubscriptionPlan } from "types";
+import { SubscriptionPlan, UserSubscriptionPlan } from "types";
 
 export async function getUserSubscriptionPlan(
-  userId: string
+  userId: string,
 ): Promise<UserSubscriptionPlan> {
-  if (!userId) throw new Error("Missing parameters");
+  if (!userId) {
+    throw new Error("Missing parameters");
+  }
 
   const user = await prisma.user.findUnique({
-    where: {
-      id: userId,
-    },
+    where: { id: userId },
     select: {
       stripeSubscriptionId: true,
       stripeCurrentPeriodEnd: true,
@@ -24,40 +24,45 @@ export async function getUserSubscriptionPlan(
     throw new Error("User not found");
   }
 
-  const isPaid = !!(
-    user.stripePriceId &&
-    user.stripeCurrentPeriodEnd &&
-    user.stripeCurrentPeriodEnd.getTime() + 86_400_000 > Date.now()
-  );
+  const isPaid =
+    !!user.stripePriceId &&
+    !!user.stripeCurrentPeriodEnd &&
+    user.stripeCurrentPeriodEnd.getTime() + 86_400_000 > Date.now();
 
-  const userPlan =
-    pricingData.find((plan) => plan.stripeIds.monthly === user.stripePriceId) ||
-    pricingData.find((plan) => plan.stripeIds.yearly === user.stripePriceId);
+  let plan: SubscriptionPlan = pricingData[0];
+  let interval: UserSubscriptionPlan["interval"] = null;
 
-  const plan = isPaid && userPlan ? userPlan : pricingData[0];
+  if (isPaid) {
+    const matchedPlan =
+      pricingData.find((p) => p.stripeIds.monthly === user.stripePriceId) ||
+      pricingData.find((p) => p.stripeIds.yearly === user.stripePriceId);
 
-  const interval: UserSubscriptionPlan["interval"] = isPaid
-    ? userPlan?.stripeIds.monthly === user.stripePriceId
-      ? "month"
-      : userPlan?.stripeIds.yearly === user.stripePriceId
-        ? "year"
-        : null
-    : null;
+    if (matchedPlan) {
+      plan = matchedPlan;
+      interval =
+        matchedPlan.stripeIds.monthly === user.stripePriceId ? "month" : "year";
+    }
+  }
 
   let isCanceled = false;
   if (isPaid && user.stripeSubscriptionId) {
-    const stripePlan = await stripe.subscriptions.retrieve(
+    const subscription = await stripe.subscriptions.retrieve(
       user.stripeSubscriptionId,
     );
-    isCanceled = stripePlan.cancel_at_period_end;
+    isCanceled = subscription.cancel_at_period_end;
   }
 
   return {
-    ...plan,
+    title: plan.title,
+    description: plan.description,
+    benefits: plan.benefits,
+    limitations: plan.limitations,
+    prices: plan.prices,
+    stripeIds: plan.stripeIds,
     stripeSubscriptionId: user.stripeSubscriptionId,
-    stripeCurrentPeriodEnd: user.stripeCurrentPeriodEnd?.getTime() ?? 0,
     stripeCustomerId: user.stripeCustomerId,
     stripePriceId: user.stripePriceId,
+    stripeCurrentPeriodEnd: user.stripeCurrentPeriodEnd?.getTime() ?? 0,
     isPaid,
     interval,
     isCanceled,

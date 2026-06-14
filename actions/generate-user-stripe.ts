@@ -17,7 +17,7 @@ export async function generateUserStripe(priceId: string): Promise<responseActio
   let redirectUrl: string = "";
 
   try {
-    if (!priceId || typeof priceId !== "string") {
+    if (!priceId) {
       throw new Error("Invalid price ID");
     }
 
