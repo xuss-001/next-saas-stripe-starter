@@ -17,7 +17,6 @@ export const sidebarLinks: SidebarNavItem[] = [
         href: "/dashboard/billing",
         icon: "billing",
         title: "Billing",
-        authorizeOnly: UserRole.USER,
       },
       { href: "/dashboard/charts", icon: "lineChart", title: "Charts" },
       {

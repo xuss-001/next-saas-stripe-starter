@@ -1,5 +1,6 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
+import { isAdmin } from "@/lib/rbac";
 import { getCurrentUser } from "@/lib/session";
 
 interface ProtectedLayoutProps {
@@ -8,7 +9,7 @@ interface ProtectedLayoutProps {
 
 export default async function Dashboard({ children }: ProtectedLayoutProps) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/login");
+  if (!user || !isAdmin(user.role)) redirect("/login");
 
   return <>{children}</>;
 }

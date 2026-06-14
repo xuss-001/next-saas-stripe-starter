@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { updateUserRole, type FormData } from "@/actions/update-user-role";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { User, UserRole } from "@prisma/client";
@@ -34,6 +35,7 @@ interface UserNameFormProps {
 }
 
 export function UserRoleForm({ user }: UserNameFormProps) {
+  const router = useRouter();
   const { update } = useSession();
   const [updated, setUpdated] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -51,14 +53,16 @@ export function UserRoleForm({ user }: UserNameFormProps) {
 
   const onSubmit = (data: z.infer<typeof userRoleSchema>) => {
     startTransition(async () => {
-      const { status } = await updateUserRoleWithId(data);
+      const result = await updateUserRoleWithId(data);
 
-      if (status !== "success") {
+      if (result.status !== "success") {
         toast.error("Something went wrong.", {
-          description: "Your role was not updated. Please try again.",
+          description:
+            result.message || "Your role was not updated. Please try again.",
         });
       } else {
         await update();
+        router.refresh();
         setUpdated(false);
         toast.success("Your role has been updated.");
       }
@@ -80,14 +84,14 @@ export function UserRoleForm({ user }: UserNameFormProps) {
                 <FormItem className="w-full space-y-0">
                   <FormLabel className="sr-only">Role</FormLabel>
                   <Select
-                    // TODO:(FIX) Option value not update. Use useState for the moment
                     onValueChange={(value: UserRole) => {
                       setUpdated(user.role !== value);
                       setRole(value);
-                      // field.onChange;
+                      field.onChange(value);
                     }}
                     name={field.name}
                     defaultValue={user.role}
+                    value={role}
                   >
                     <FormControl>
                       <SelectTrigger className="w-full">

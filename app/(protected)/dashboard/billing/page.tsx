@@ -9,19 +9,16 @@ import { BillingInfo } from "@/components/pricing/billing-info";
 import { Icons } from "@/components/shared/icons";
 
 export const metadata = constructMetadata({
-  title: "Billing – SaaS Starter",
+  title: "Billing – SaaS Starter",
   description: "Manage billing and your subscription plan.",
 });
 
 export default async function BillingPage() {
   const user = await getCurrentUser();
 
-  let userSubscriptionPlan;
-  if (user && user.id && user.role === "USER") {
-    userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
-  } else {
-    redirect("/login");
-  }
+  if (!user?.id) redirect("/login");
+
+  const userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { sidebarLinks } from "@/config/dashboard";
+import { filterSidebarLinksByRole } from "@/lib/rbac";
 import { getCurrentUser } from "@/lib/session";
 import { SearchCommand } from "@/components/dashboard/search-command";
 import {
@@ -20,12 +21,7 @@ export default async function Dashboard({ children }: ProtectedLayoutProps) {
 
   if (!user) redirect("/login");
 
-  const filteredLinks = sidebarLinks.map((section) => ({
-    ...section,
-    items: section.items.filter(
-      ({ authorizeOnly }) => !authorizeOnly || authorizeOnly === user.role,
-    ),
-  }));
+  const filteredLinks = filterSidebarLinksByRole(sidebarLinks, user.role);
 
   return (
     <div className="relative flex min-h-screen w-full">
