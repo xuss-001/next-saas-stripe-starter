@@ -11,13 +11,16 @@ export type responseAction = {
   stripeUrl?: string;
 }
 
-// const billingUrl = absoluteUrl("/dashboard/billing")
-const billingUrl = absoluteUrl("/pricing")
+const billingUrl = absoluteUrl("/dashboard/billing")
 
 export async function generateUserStripe(priceId: string): Promise<responseAction> {
   let redirectUrl: string = "";
 
   try {
+    if (!priceId || typeof priceId !== "string") {
+      throw new Error("Invalid price ID");
+    }
+
     const session = await auth()
     const user = session?.user;
 

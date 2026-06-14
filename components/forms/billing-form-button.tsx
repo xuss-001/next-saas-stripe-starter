@@ -19,9 +19,13 @@ export function BillingFormButton({
   subscriptionPlan,
 }: BillingFormButtonProps) {
   let [isPending, startTransition] = useTransition();
+
+  const priceId = offer.stripeIds[year ? "yearly" : "monthly"];
+  const isDisabled = isPending || !priceId;
+
   const generateUserStripeSession = generateUserStripe.bind(
     null,
-    offer.stripeIds[year ? "yearly" : "monthly"],
+    priceId ?? "",
   );
 
   const stripeSessionAction = () =>
@@ -36,7 +40,7 @@ export function BillingFormButton({
       variant={userOffer ? "default" : "outline"}
       rounded="full"
       className="w-full"
-      disabled={isPending}
+      disabled={isDisabled}
       onClick={stripeSessionAction}
     >
       {isPending ? (
