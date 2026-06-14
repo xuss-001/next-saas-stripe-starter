@@ -31,7 +31,3 @@ export function filterSidebarLinksByRole(
 export function isAdmin(userRole: UserRole | undefined | null): boolean {
   return userRole === UserRole.ADMIN;
 }
-
-export function isUser(userRole: UserRole | undefined | null): boolean {
-  return userRole === UserRole.USER;
-}

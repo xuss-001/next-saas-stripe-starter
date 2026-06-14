@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { pricingData } from "@/config/subscriptions";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionPlan } from "@/lib/subscription";
 import { constructMetadata } from "@/lib/utils";
@@ -13,12 +14,28 @@ export const metadata = constructMetadata({
   description: "Manage billing and your subscription plan.",
 });
 
+const fallbackPlan = {
+  ...pricingData[0],
+  stripeCustomerId: null,
+  stripeSubscriptionId: null,
+  stripePriceId: null,
+  stripeCurrentPeriodEnd: 0,
+  isPaid: false,
+  interval: null as string | null,
+  isCanceled: false,
+};
+
 export default async function BillingPage() {
   const user = await getCurrentUser();
 
   if (!user?.id) redirect("/login");
 
-  const userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
+  let userSubscriptionPlan;
+  try {
+    userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
+  } catch {
+    userSubscriptionPlan = fallbackPlan;
+  }
 
   return (
     <>

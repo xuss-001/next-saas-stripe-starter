@@ -36,12 +36,19 @@ interface UserNameFormProps {
 
 export function UserRoleForm({ user }: UserNameFormProps) {
   const router = useRouter();
+  const { data: session } = useSession();
   const { update } = useSession();
   const [updated, setUpdated] = useState(false);
   const [isPending, startTransition] = useTransition();
   const updateUserRoleWithId = updateUserRole.bind(null, user.id);
 
-  const roles = Object.values(UserRole);
+  const isSelf = session?.user?.id === user.id;
+  const roles = Object.values(UserRole).filter((role) => {
+    if (isSelf && user.role === UserRole.ADMIN && role !== UserRole.ADMIN) {
+      return false;
+    }
+    return true;
+  });
   const [role, setRole] = useState(user.role);
 
   const form = useForm<FormData>({
