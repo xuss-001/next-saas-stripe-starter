@@ -1,11 +1,11 @@
 import { PlansRow, SubscriptionPlan } from "types";
 import { env } from "@/env.mjs";
 
-export const FREE_PLAN_TITLE = "Starter";
+export const FREE_PLAN_TITLE = "Starter" as const;
 
 export const pricingData: SubscriptionPlan[] = [
   {
-    title: "Starter",
+    title: FREE_PLAN_TITLE,
     description: "For Beginners",
     benefits: [
       "Up to 100 monthly posts",

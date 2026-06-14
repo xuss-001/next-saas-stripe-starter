@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Stripe from "stripe";
 
 import { env } from "@/env.mjs";
+import { logError } from "@/lib/logger";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
 
       const userId = session?.metadata?.userId;
       if (!userId) {
-        console.error("Stripe webhook: Missing userId in metadata");
+        logError("Missing userId in metadata", "stripe-webhook");
         return new Response("Webhook Error: Missing userId in metadata", {
           status: 400,
         });
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
 
       const subscriptionId = session.subscription as string | null;
       if (!subscriptionId) {
-        console.error("Stripe webhook: Missing subscription ID in checkout session");
+        logError("Missing subscription ID in checkout session", "stripe-webhook");
         return new Response("Webhook Error: Missing subscription ID", {
           status: 400,
         });
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
       if (invoice.billing_reason !== "subscription_create") {
         const subscriptionId = invoice.subscription as string | null;
         if (!subscriptionId) {
-          console.error("Stripe webhook: Missing subscription ID in invoice");
+          logError("Missing subscription ID in invoice", "stripe-webhook");
           return new Response("Webhook Error: Missing subscription ID", {
             status: 400,
           });
@@ -84,7 +85,10 @@ export async function POST(req: Request) {
       }
     }
   } catch (error) {
-    console.error("Stripe webhook error:", error);
+    logError(
+      error instanceof Error ? error.message : "Unknown error",
+      "stripe-webhook",
+    );
     return new Response(
       `Webhook Error: ${error instanceof Error ? error.message : "Unknown error"}`,
       { status: 500 },

@@ -1,5 +1,6 @@
 "use server";
 
+import Stripe from "stripe";
 import { auth } from "@/auth";
 import { stripe } from "@/lib/stripe";
 import { getUserSubscriptionPlan } from "@/lib/subscription";
@@ -31,7 +32,6 @@ export async function generateUserStripe(priceId: string): Promise<responseActio
     const subscriptionPlan = await getUserSubscriptionPlan(user.id)
 
     if (subscriptionPlan.isPaid && subscriptionPlan.stripeCustomerId) {
-      // User on Paid Plan - Create a portal session to manage subscription.
       const stripeSession = await stripe.billingPortal.sessions.create({
         customer: subscriptionPlan.stripeCustomerId,
         return_url: billingUrl,
@@ -39,14 +39,12 @@ export async function generateUserStripe(priceId: string): Promise<responseActio
 
       redirectUrl = stripeSession.url as string
     } else {
-      // User on Free Plan - Create a checkout session to upgrade.
-      const stripeSession = await stripe.checkout.sessions.create({
+      const checkoutParams: Stripe.Checkout.SessionCreateParams = {
         success_url: billingUrl,
         cancel_url: billingUrl,
         payment_method_types: ["card"],
         mode: "subscription",
         billing_address_collection: "auto",
-        customer_email: user.email,
         line_items: [
           {
             price: priceId,
@@ -56,7 +54,15 @@ export async function generateUserStripe(priceId: string): Promise<responseActio
         metadata: {
           userId: user.id,
         },
-      })
+      }
+
+      if (subscriptionPlan.stripeCustomerId) {
+        checkoutParams.customer = subscriptionPlan.stripeCustomerId
+      } else {
+        checkoutParams.customer_email = user.email
+      }
+
+      const stripeSession = await stripe.checkout.sessions.create(checkoutParams)
 
       redirectUrl = stripeSession.url as string
     }
