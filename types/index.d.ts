@@ -21,7 +21,7 @@ export type NavItem = {
   badge?: number;
   disabled?: boolean;
   external?: boolean;
-  authorizeOnly?: UserRole;
+  authorizeOnly?: UserRole | UserRole[];
   icon?: keyof typeof Icons;
 };
 
@@ -34,7 +34,7 @@ export type MarketingConfig = {
 export type SidebarNavItem = {
   title: string;
   items: NavItem[];
-  authorizeOnly?: UserRole;
+  authorizeOnly?: UserRole | UserRole[];
   icon?: keyof typeof Icons;
 };
 

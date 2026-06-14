@@ -4,10 +4,13 @@ import { NavItem, SidebarNavItem } from "types";
 
 export function hasPermission(
   userRole: UserRole | undefined | null,
-  authorizeOnly: UserRole | undefined,
+  authorizeOnly: UserRole | UserRole[] | undefined,
 ): boolean {
   if (!authorizeOnly) return true;
   if (!userRole) return false;
+  if (Array.isArray(authorizeOnly)) {
+    return authorizeOnly.includes(userRole);
+  }
   return userRole === authorizeOnly;
 }
 

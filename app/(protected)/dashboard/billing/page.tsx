@@ -4,6 +4,7 @@ import { pricingData } from "@/config/subscriptions";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionPlan } from "@/lib/subscription";
 import { constructMetadata } from "@/lib/utils";
+import { UserSubscriptionPlan } from "types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { BillingInfo } from "@/components/pricing/billing-info";
@@ -14,27 +15,30 @@ export const metadata = constructMetadata({
   description: "Manage billing and your subscription plan.",
 });
 
-const fallbackPlan = {
-  ...pricingData[0],
-  stripeCustomerId: null,
-  stripeSubscriptionId: null,
-  stripePriceId: null,
-  stripeCurrentPeriodEnd: 0,
-  isPaid: false,
-  interval: null as string | null,
-  isCanceled: false,
-};
+function buildFallbackPlan(): UserSubscriptionPlan {
+  const basePlan = pricingData[0];
+  return {
+    ...basePlan,
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    stripePriceId: null,
+    stripeCurrentPeriodEnd: 0,
+    isPaid: false,
+    interval: null,
+    isCanceled: false,
+  };
+}
 
 export default async function BillingPage() {
   const user = await getCurrentUser();
 
   if (!user?.id) redirect("/login");
 
-  let userSubscriptionPlan;
+  let userSubscriptionPlan: UserSubscriptionPlan;
   try {
     userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
   } catch {
-    userSubscriptionPlan = fallbackPlan;
+    userSubscriptionPlan = buildFallbackPlan();
   }
 
   return (
