@@ -27,17 +27,21 @@ export async function POST(req: Request) {
 
       const userId = session?.metadata?.userId;
       if (!userId) {
-        console.error("Stripe webhook: Missing userId in metadata", {
-          sessionId: session.id,
-        });
+        console.error("Stripe webhook: Missing userId in metadata");
         return new Response("Webhook Error: Missing userId in metadata", {
           status: 400,
         });
       }
 
-      const subscription = await stripe.subscriptions.retrieve(
-        session.subscription as string,
-      );
+      const subscriptionId = session.subscription as string | null;
+      if (!subscriptionId) {
+        console.error("Stripe webhook: Missing subscription ID in checkout session");
+        return new Response("Webhook Error: Missing subscription ID", {
+          status: 400,
+        });
+      }
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
       await prisma.user.update({
         where: { id: userId },
@@ -56,11 +60,9 @@ export async function POST(req: Request) {
       const invoice = event.data.object as Stripe.Invoice;
 
       if (invoice.billing_reason !== "subscription_create") {
-        const subscriptionId = invoice.subscription as string;
+        const subscriptionId = invoice.subscription as string | null;
         if (!subscriptionId) {
-          console.error("Stripe webhook: Missing subscription ID", {
-            invoiceId: invoice.id,
-          });
+          console.error("Stripe webhook: Missing subscription ID in invoice");
           return new Response("Webhook Error: Missing subscription ID", {
             status: 400,
           });

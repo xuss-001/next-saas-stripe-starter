@@ -1,6 +1,8 @@
 import { PlansRow, SubscriptionPlan } from "types";
 import { env } from "@/env.mjs";
 
+export const FREE_PLAN_TITLE = "Starter";
+
 export const pricingData: SubscriptionPlan[] = [
   {
     title: "Starter",

@@ -1,7 +1,15 @@
-import { pricingData } from "@/config/subscriptions";
+import { FREE_PLAN_TITLE, pricingData } from "@/config/subscriptions";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { SubscriptionPlan, UserSubscriptionPlan } from "types";
+
+function getDefaultPlan(): SubscriptionPlan {
+  const defaultPlan = pricingData.find((p) => p.title === FREE_PLAN_TITLE);
+  if (!defaultPlan) {
+    throw new Error(`Default plan "${FREE_PLAN_TITLE}" not found`);
+  }
+  return defaultPlan;
+}
 
 export async function getUserSubscriptionPlan(
   userId: string,
@@ -29,7 +37,7 @@ export async function getUserSubscriptionPlan(
     !!user.stripeCurrentPeriodEnd &&
     user.stripeCurrentPeriodEnd.getTime() + 86_400_000 > Date.now();
 
-  let plan: SubscriptionPlan = pricingData[0];
+  let plan: SubscriptionPlan = getDefaultPlan();
   let interval: UserSubscriptionPlan["interval"] = null;
 
   if (isPaid) {
