@@ -25,10 +25,13 @@ export function filterSidebarLinksByRole(
   links: SidebarNavItem[],
   userRole: UserRole | undefined | null,
 ): SidebarNavItem[] {
-  return links.map((section) => ({
-    ...section,
-    items: filterNavItemsByRole(section.items, userRole),
-  }));
+  return links
+    .filter((section) => hasPermission(userRole, section.authorizeOnly))
+    .map((section) => ({
+      ...section,
+      items: filterNavItemsByRole(section.items, userRole),
+    }))
+    .filter((section) => section.items.length > 0);
 }
 
 export function isAdmin(userRole: UserRole | undefined | null): boolean {

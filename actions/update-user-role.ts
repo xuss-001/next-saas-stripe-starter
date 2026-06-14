@@ -26,7 +26,11 @@ export async function updateUserRole(userId: string, data: FormData) {
 
     const { role } = userRoleSchema.parse(data);
 
-    if (role !== UserRole.ADMIN && session.user.id === userId) {
+    if (
+      isAdmin(session.user.role) &&
+      role !== UserRole.ADMIN &&
+      session.user.id === userId
+    ) {
       throw new Error("Admins cannot demote themselves");
     }
 

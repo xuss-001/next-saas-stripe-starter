@@ -15,18 +15,23 @@ export const metadata = constructMetadata({
   description: "Manage billing and your subscription plan.",
 });
 
-function buildFallbackPlan(): UserSubscriptionPlan {
-  const basePlan = pricingData[0];
-  return {
-    ...basePlan,
-    stripeCustomerId: null,
-    stripeSubscriptionId: null,
-    stripePriceId: null,
-    stripeCurrentPeriodEnd: 0,
-    isPaid: false,
-    interval: null,
-    isCanceled: false,
-  };
+let cachedFallbackPlan: UserSubscriptionPlan | null = null;
+
+function getFallbackPlan(): UserSubscriptionPlan {
+  if (!cachedFallbackPlan) {
+    const basePlan = pricingData[0];
+    cachedFallbackPlan = {
+      ...basePlan,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      stripePriceId: null,
+      stripeCurrentPeriodEnd: 0,
+      isPaid: false,
+      interval: null,
+      isCanceled: false,
+    };
+  }
+  return cachedFallbackPlan;
 }
 
 export default async function BillingPage() {
@@ -38,7 +43,7 @@ export default async function BillingPage() {
   try {
     userSubscriptionPlan = await getUserSubscriptionPlan(user.id);
   } catch {
-    userSubscriptionPlan = buildFallbackPlan();
+    userSubscriptionPlan = getFallbackPlan();
   }
 
   return (
