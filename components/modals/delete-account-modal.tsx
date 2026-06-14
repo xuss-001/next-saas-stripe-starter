@@ -8,6 +8,7 @@ import {
 import { signOut, useSession } from "next-auth/react";
 import { toast } from "sonner";
 
+import { deleteUser } from "@/actions/delete-user";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -25,28 +26,21 @@ function DeleteAccountModal({
 
   async function deleteAccount() {
     setDeleting(true);
-    await fetch(`/api/user`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }).then(async (res) => {
-      if (res.status === 200) {
-        // delay to allow for the route change to complete
-        await new Promise((resolve) =>
-          setTimeout(() => {
-            signOut({
-              callbackUrl: `${window.location.origin}/`,
-            });
-            resolve(null);
-          }, 500),
-        );
-      } else {
-        setDeleting(false);
-        const error = await res.text();
-        throw error;
-      }
-    });
+    const result = await deleteUser();
+
+    if (result.status === "success") {
+      await new Promise((resolve) =>
+        setTimeout(() => {
+          signOut({
+            callbackUrl: `${window.location.origin}/`,
+          });
+          resolve(null);
+        }, 500),
+      );
+    } else {
+      setDeleting(false);
+      throw new Error(result.message || "Failed to delete account");
+    }
   }
 
   return (
@@ -67,8 +61,6 @@ function DeleteAccountModal({
           <b>Warning:</b> This will permanently delete your account and your
           active subscription!
         </p>
-
-        {/* TODO: Use getUserSubscriptionPlan(session.user.id) to display the user's subscription if he have a paid plan */}
       </div>
 
       <form
@@ -77,7 +69,7 @@ function DeleteAccountModal({
           toast.promise(deleteAccount(), {
             loading: "Deleting account...",
             success: "Account deleted successfully!",
-            error: (err) => err,
+            error: (err) => (err as Error)?.message || "Failed to delete account",
           });
         }}
         className="flex flex-col space-y-6 bg-accent px-4 py-8 text-left sm:px-16"

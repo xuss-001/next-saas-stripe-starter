@@ -6,11 +6,13 @@ import { SectionColumns } from "@/components/dashboard/section-columns";
 import { useDeleteAccountModal } from "@/components/modals/delete-account-modal";
 import { Icons } from "@/components/shared/icons";
 
-export function DeleteAccountSection() {
+interface DeleteAccountSectionProps {
+  isPaid: boolean;
+}
+
+export function DeleteAccountSection({ isPaid }: DeleteAccountSectionProps) {
   const { setShowDeleteAccountModal, DeleteAccountModal } =
     useDeleteAccountModal();
-
-  const userPaidPlan = true;
 
   return (
     <>
@@ -24,7 +26,7 @@ export function DeleteAccountSection() {
             <div className="flex items-center gap-2">
               <span className="text-[15px] font-medium">Are you sure ?</span>
 
-              {userPaidPlan ? (
+              {isPaid ? (
                 <div className="flex items-center gap-1 rounded-md bg-red-600/10 p-1 pr-2 text-xs font-medium text-red-600 dark:bg-red-500/10 dark:text-red-500">
                   <div className="m-0.5 rounded-full bg-red-600 p-[3px]">
                     <Icons.close size={10} className="text-background" />
@@ -35,7 +37,7 @@ export function DeleteAccountSection() {
             </div>
             <div className="text-balance text-sm text-muted-foreground">
               Permanently delete your {siteConfig.name} account
-              {userPaidPlan ? " and your subscription" : ""}. This action cannot
+              {isPaid ? " and your subscription" : ""}. This action cannot
               be undone - please proceed with caution.
             </div>
           </div>
