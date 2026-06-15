@@ -5,6 +5,29 @@ import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { UserSubscriptionPlan } from "types";
 
+export async function getUserIsPaid(userId: string): Promise<boolean> {
+  if (!userId) throw new Error("Missing parameters");
+
+  const user = await prisma.user.findFirst({
+    where: {
+      id: userId,
+    },
+    select: {
+      stripePriceId: true,
+      stripeCurrentPeriodEnd: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  return !!(
+    user.stripePriceId &&
+    user.stripeCurrentPeriodEnd?.getTime() + 86_400_000 > Date.now()
+  );
+}
+
 export async function getUserSubscriptionPlan(
   userId: string
 ): Promise<UserSubscriptionPlan> {

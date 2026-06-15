@@ -17,7 +17,6 @@ export async function deleteUser() {
       where: { id: user.id },
       select: {
         stripeCustomerId: true,
-        stripeSubscriptionId: true,
       },
     });
 
@@ -25,26 +24,8 @@ export async function deleteUser() {
       throw new Error("User not found");
     }
 
-    if (dbUser.stripeSubscriptionId) {
-      try {
-        await stripe.subscriptions.cancel(dbUser.stripeSubscriptionId);
-      } catch (stripeError) {
-        console.error(
-          `Failed to cancel Stripe subscription ${dbUser.stripeSubscriptionId}:`,
-          stripeError
-        );
-      }
-    }
-
     if (dbUser.stripeCustomerId) {
-      try {
-        await stripe.customers.del(dbUser.stripeCustomerId);
-      } catch (stripeError) {
-        console.error(
-          `Failed to delete Stripe customer ${dbUser.stripeCustomerId}:`,
-          stripeError
-        );
-      }
+      await stripe.customers.del(dbUser.stripeCustomerId);
     }
 
     await prisma.user.delete({
@@ -54,6 +35,9 @@ export async function deleteUser() {
     return { status: "success" as const };
   } catch (error) {
     console.error("Failed to delete user:", error);
-    return { status: "error" as const, message: "Failed to delete account" };
+    return {
+      status: "error" as const,
+      message: error instanceof Error ? error.message : "Failed to delete account",
+    };
   }
 }
