@@ -5,6 +5,18 @@ import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { UserSubscriptionPlan } from "types";
 
+const SUBSCRIPTION_GRACE_PERIOD_MS = 86_400_000;
+
+function isPaidPlan(
+  stripePriceId: string | null | undefined,
+  stripeCurrentPeriodEnd: Date | null | undefined
+): boolean {
+  return !!(
+    stripePriceId &&
+    stripeCurrentPeriodEnd?.getTime() + SUBSCRIPTION_GRACE_PERIOD_MS > Date.now()
+  );
+}
+
 export async function getUserIsPaid(userId: string): Promise<boolean> {
   if (!userId) throw new Error("Missing parameters");
 
@@ -22,10 +34,7 @@ export async function getUserIsPaid(userId: string): Promise<boolean> {
     throw new Error("User not found");
   }
 
-  return !!(
-    user.stripePriceId &&
-    user.stripeCurrentPeriodEnd?.getTime() + 86_400_000 > Date.now()
-  );
+  return isPaidPlan(user.stripePriceId, user.stripeCurrentPeriodEnd);
 }
 
 export async function getUserSubscriptionPlan(
@@ -49,10 +58,7 @@ export async function getUserSubscriptionPlan(
     throw new Error("User not found")
   }
 
-  // Check if user is on a paid plan.
-  const isPaid =
-    user.stripePriceId &&
-    user.stripeCurrentPeriodEnd?.getTime() + 86_400_000 > Date.now() ? true : false;
+  const isPaid = isPaidPlan(user.stripePriceId, user.stripeCurrentPeriodEnd);
 
   // Find the pricing data corresponding to the user's plan
   const userPlan =

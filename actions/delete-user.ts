@@ -13,28 +13,46 @@ export async function deleteUser() {
       throw new Error("Unauthorized");
     }
 
-    const dbUser = await prisma.user.findUnique({
-      where: { id: user.id },
-      select: {
-        stripeCustomerId: true,
-      },
-    });
+    let dbUser;
+    try {
+      dbUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: {
+          stripeCustomerId: true,
+        },
+      });
+    } catch (dbError) {
+      console.error("[Database] Failed to fetch user:", dbError);
+      throw new Error("Failed to fetch user data");
+    }
 
     if (!dbUser) {
       throw new Error("User not found");
     }
 
     if (dbUser.stripeCustomerId) {
-      await stripe.customers.del(dbUser.stripeCustomerId);
+      try {
+        await stripe.customers.del(dbUser.stripeCustomerId);
+      } catch (stripeError) {
+        console.error(
+          `[Stripe] Failed to delete customer ${dbUser.stripeCustomerId}:`,
+          stripeError
+        );
+        throw new Error("Failed to cancel Stripe subscription");
+      }
     }
 
-    await prisma.user.delete({
-      where: { id: user.id },
-    });
+    try {
+      await prisma.user.delete({
+        where: { id: user.id },
+      });
+    } catch (dbError) {
+      console.error("[Database] Failed to delete user:", dbError);
+      throw new Error("Failed to delete user account");
+    }
 
     return { status: "success" as const };
   } catch (error) {
-    console.error("Failed to delete user:", error);
     return {
       status: "error" as const,
       message: error instanceof Error ? error.message : "Failed to delete account",
